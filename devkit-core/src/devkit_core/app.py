@@ -56,6 +56,14 @@ def _apply_aliases(root: typer.Typer, sub_apps: dict[str, typer.Typer]) -> None:
                     alias_rc.name = alias
                     source_registered.append(alias_rc)
                     break
+            else:
+                # Not a plain command: alias a sub-group (e.g. dec → decode)
+                for rg in target.registered_groups:
+                    if rg.typer_instance is not None and rg.typer_instance.info.name == canonical:
+                        alias_rg = copy.copy(rg)
+                        alias_rg.name = alias
+                        target.registered_groups.append(alias_rg)
+                        break
 
 
 def _print_boot_screen(version: str, groups: list[Any]) -> None:

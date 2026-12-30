@@ -3,6 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
+import typer
 from typer.testing import CliRunner
 
 from devkit_core.completion import (
@@ -14,7 +15,7 @@ from devkit_core.completion import (
 from devkit_core.completion.assemble import build_dispatch_fn, build_group_fn
 from devkit_core.completion.models import CompletionEntry, CompletionGroup
 from devkit_core.completion.render import describe_call, render_function
-from devkit_core.completion.sources import manage_entries, module_entries
+from devkit_core.completion.sources import command_entries, manage_entries, module_entries
 
 
 def _make_plugin(name: str, help_text: str) -> MagicMock:
@@ -159,6 +160,14 @@ def test_build_dispatch_fn_routes_current_2() -> None:
     assert "_devkit_top_level" in result
 
 
+def test_build_dispatch_fn_sends_top_level_flags_to_typer() -> None:
+    # Also with aliases: the words must be passed on without a trailing space,
+    # or Typer treats the half-typed flag as finished.
+    result = build_dispatch_fn(["decode"], {"dec": "decode"})
+    assert "(( CURRENT == 2 )) && [[ ${words[2]} != -* ]]" in result
+    assert '(( CURRENT == 2 )); then\n    eval $(env _TYPER_COMPLETE_ARGS="${words[1,$CURRENT]}"' in result
+
+
 def test_build_dispatch_fn_routes_current_3() -> None:
     result = build_dispatch_fn(["git", "net"])
     assert "CURRENT == 3" in result
@@ -289,7 +298,33 @@ def test_manage_entries_tag_is_devkit_manage() -> None:
 def test_manage_entries_has_all_commands() -> None:
     result = manage_entries()
     names = {e.name for e in result.entries}
-    assert {"install", "uninstall", "list", "ls", "update", "config"} <= names
+    assert {"install", "uninstall", "list", "ls", "update", "config", "completion"} <= names
+
+
+# ── sources.command_entries ───────────────────────────────────────────────────
+
+
+def test_command_entries_without_click_installed() -> None:
+    # Recent Typer vendors Click and no longer installs the `click` package.
+    sub = typer.Typer(name="demo")
+
+    @sub.command("alpha")
+    def alpha() -> None:
+        """First command."""
+
+    @sub.command("beta")
+    def beta() -> None:
+        """Second command."""
+
+    plugin = MagicMock()
+    plugin.name = "demo"
+    plugin.app = sub
+    with patch.dict("sys.modules", {"click": None}):
+        result = command_entries(plugin)
+    assert [(e.name, e.desc) for e in result.entries] == [
+        ("alpha", "First command."),
+        ("beta", "Second command."),
+    ]
 
 
 # ── install_zsh_completion ────────────────────────────────────────────────────

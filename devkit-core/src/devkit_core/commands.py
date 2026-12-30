@@ -30,13 +30,12 @@ def _validate_package_name(package: str) -> None:
 
 
 def _detect_install_method() -> str:
-    executable = Path(sys.executable).resolve()
-    pipx_venvs = Path.home() / ".local" / "pipx" / "venvs"
-    try:
-        executable.relative_to(pipx_venvs)
-        return "pipx"
-    except ValueError:
-        return "pip"
+    """Return 'pipx' when running from a pipx-managed venv, otherwise 'pip'.
+
+    pipx writes pipx_metadata.json into every venv it manages, wherever
+    PIPX_HOME is. pipx venvs have no pip of their own, so the distinction matters.
+    """
+    return "pipx" if (Path(sys.prefix) / "pipx_metadata.json").exists() else "pip"
 
 
 def install(
@@ -74,10 +73,12 @@ def install(
     new_groups = [ep for ep in eps if ep.dist is not None and ep.dist.name == package]
 
     if not new_groups:
-        subprocess.run(
-            [sys.executable, "-m", "pip", "uninstall", "-y", package],
-            capture_output=True,
+        undo = (
+            ["pipx", "uninject", "devkit-cli", package]
+            if method == "pipx"
+            else [sys.executable, "-m", "pip", "uninstall", "-y", package]
         )
+        subprocess.run(undo, capture_output=True)
         print_error(f"{package!r} is not a valid devkit extension (no devkit.commands entry point found)")
         raise typer.Exit(1)
 

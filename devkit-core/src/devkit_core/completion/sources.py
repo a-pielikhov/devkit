@@ -12,6 +12,7 @@ SYSTEM_COMMANDS: frozenset[str] = frozenset(
         "ls",
         "update",
         "config",
+        "completion",
     }
 )
 
@@ -22,6 +23,7 @@ _MANAGE_DATA: list[tuple[str, str]] = [
     ("ls", "List all installed command groups"),
     ("update", "Update devkit and its extensions"),
     ("config", "Manage global devkit configuration"),
+    ("completion", "Manage zsh tab completion"),
 ]
 
 
@@ -51,13 +53,12 @@ def command_entries(group: Any) -> CompletionGroup:
     """Build CompletionGroup for a module's sub-commands via Typer/Click introspection."""
     entries: list[CompletionEntry] = []
     try:
-        import click
         import typer.main as _typer_main
 
+        # Duck-typed on purpose: recent Typer releases vendor Click, so the
+        # standalone `click` package may not be installed at all.
         click_group = _typer_main.get_command(group.app)
-        if not isinstance(click_group, click.Group):
-            return CompletionGroup(zsh_tag=f"devkit-{group.name}-cmds", entries=())
-        for name, click_cmd in click_group.commands.items():
+        for name, click_cmd in getattr(click_group, "commands", {}).items():
             desc = (click_cmd.help or "").split("\n")[0]
             entries.append(CompletionEntry(name=name, desc=desc))
     except Exception:

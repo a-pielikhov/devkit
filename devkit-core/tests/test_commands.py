@@ -2,12 +2,16 @@ from __future__ import annotations
 
 import json
 from importlib.metadata import EntryPoint
+from pathlib import Path
 from typing import Any
 from unittest.mock import MagicMock, patch
 
+import pytest
+import typer
 from typer.testing import CliRunner
 
 from devkit_core.app import build_app
+from devkit_core.commands import _detect_install_method
 
 runner = CliRunner()
 
@@ -116,3 +120,34 @@ def test_alias_ls_invokes_list() -> None:
         result_list = runner.invoke(_app, ["list"])
     assert result_ls.exit_code == result_list.exit_code
     assert result_ls.output == result_list.output
+
+
+def test_alias_dec_invokes_decode_group() -> None:
+    sub = typer.Typer(name="decode")
+
+    @sub.command("base64")
+    def base64() -> None:
+        typer.echo("decoded")
+
+    @sub.command("other")
+    def other() -> None: ...
+
+    plugin = MagicMock()
+    plugin.name = "decode"
+    plugin.app = sub
+    with patch("devkit_core.app.discover_plugins", return_value=[plugin]):
+        app = build_app()
+    for name in ("decode", "dec"):
+        result = runner.invoke(app, [name, "base64"])
+        assert result.exit_code == 0, result.output
+        assert "decoded" in result.output
+
+
+# ── install method detection ──────────────────────────────────────────────────
+
+
+def test_detect_install_method(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("devkit_core.commands.sys.prefix", str(tmp_path))
+    assert _detect_install_method() == "pip"
+    (tmp_path / "pipx_metadata.json").write_text("{}")
+    assert _detect_install_method() == "pipx"

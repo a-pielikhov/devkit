@@ -26,7 +26,7 @@ def build_dispatch_fn(
     """Generate the main _devkit() dispatcher.
 
     Routes CURRENT==2 to _devkit_top_level, CURRENT==3 to per-group functions,
-    and deeper completions to Typer's native completion engine.
+    and flags plus deeper completions to Typer's native completion engine.
 
     module_aliases maps alias → canonical for top-level group aliases only
     (e.g. {"enc": "encode", "dec": "decode"}). Aliases for non-group commands
@@ -58,8 +58,10 @@ def build_dispatch_fn(
     typer_args = '"${words[1]} ${_canon} ${(j: :)words[3,$CURRENT]}"' if aliases else '"${words[1,$CURRENT]}"'
 
     parts += [
-        "  if (( CURRENT == 2 )); then",
+        "  if (( CURRENT == 2 )) && [[ ${words[2]} != -* ]]; then",
         "    _devkit_top_level",
+        "  elif (( CURRENT == 2 )); then",
+        '    eval $(env _TYPER_COMPLETE_ARGS="${words[1,$CURRENT]}" _DEVKIT_COMPLETE=complete_zsh devkit)',
         "  elif (( CURRENT == 3 )) && (( ${_devkit_mods[(I)${words[2]}]} )); then",
         group_ref,
         "  else",
