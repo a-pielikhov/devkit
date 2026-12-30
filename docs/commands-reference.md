@@ -28,7 +28,7 @@ devkit install <package>
 
 Install a devkit extension from PyPI into the current devkit environment.
 
-Auto-detects install method: uses `pipx inject devkit-cli <package>` if the devkit executable is inside a pipx venv (`~/.local/pipx/venvs/`), otherwise uses `pip install <package>`.
+Auto-detects install method: uses `pipx inject devkit-cli <package>` if devkit runs from a pipx-managed venv (detected by its `pipx_metadata.json`), otherwise uses `pip install <package>`.
 
 After install, verifies the package declares at least one `devkit.commands` entry point. If not, uninstalls the package and exits 1.
 

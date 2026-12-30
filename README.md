@@ -24,7 +24,8 @@ Any developer can publish a `devkit-*` package to add new command groups — see
 
 - Python 3.11+
 - [pipx](https://pipx.pypa.io/) (recommended for end-user install)
-- [gh CLI](https://cli.github.com/) authenticated (`gh auth login`) — required for the install steps below
+- [gh CLI](https://cli.github.com/) logged in to any GitHub account (`gh auth login`) — only used to download the wheels; the repo is public, so you can also download them in a browser
+- A C compiler — the `netifaces` dependency has no prebuilt wheels for Python 3.11+, so pip builds it from source (Debian/Ubuntu: `sudo apt install build-essential python3-dev`; macOS: `xcode-select --install`; Windows: Visual Studio C++ Build Tools)
 
 ---
 
@@ -33,8 +34,8 @@ Any developer can publish a `devkit-*` package to add new command groups — see
 Download the wheels from the [latest release](../../releases/latest) and install with pipx:
 
 ```bash
-# 1. Download all wheels from the latest release (requires gh CLI + repo access)
-gh release download --repo OWNER/devkit --dir /tmp/devkit-wheels
+# 1. Download all wheels from the latest release (public repo, no special access needed)
+gh release download --repo a-pielikhov/devkit --dir /tmp/devkit-wheels
 
 # 2. Install — installs devkit-cli directly from wheel (bypasses PyPI name conflict);
 #    devkit-* dependencies resolved from local wheels, typer/rich/psutil fetched from PyPI
@@ -44,8 +45,6 @@ pipx install "$(ls /tmp/devkit-wheels/devkit_cli-*.whl)" \
 # 3. Verify
 devkit --help
 ```
-
-Replace `OWNER` with the GitHub organisation or username where the repo lives.
 
 > **Note:** This project is distributed via GitHub Releases. PyPI publish is planned once the API is stable.
 
@@ -57,7 +56,13 @@ Run once to install completion for your shell:
 
     devkit --install-completion
 
-Restart your shell (or run `source ~/.zshrc` / `source ~/.bashrc`) for completions to take effect.
+Restart your shell (or run `source ~/.zshrc` / `source ~/.bashrc`) for completions to take effect. The shell is detected automatically.
+
+This is all you need. On zsh there is also an optional devkit-specific script that lists every command on its own line, modules first:
+
+    devkit completion regenerate
+
+Run it after `--install-completion` (it overwrites `~/.zfunc/_devkit`), and again after installing or removing an extension.
 
 ---
 

@@ -10,7 +10,7 @@ Shows which packages depend on which at install time.
 
 - All command-group plugins depend on `devkit-core`
 - OS bundles are convenience aggregators — they depend on `devkit-core` and all default plugins
-- `devkit-cli` is the only package a user ever installs directly; it depends only on `devkit-core`
+- `devkit-cli` is the only package a user ever installs directly; it depends on `devkit-core` and the default command groups
 
 ```mermaid
 graph TD
@@ -23,6 +23,10 @@ graph TD
     Enc["devkit-encode"]
 
     CLI -->|depends on| Core
+    CLI -->|depends on| Git
+    CLI -->|depends on| Net
+    CLI -->|depends on| File
+    CLI -->|depends on| Enc
     Bundle -->|depends on| Core
     Bundle -->|depends on| Git
     Bundle -->|depends on| Net
@@ -40,17 +44,14 @@ graph TD
 
 What happens when a user installs devkit for the first time.
 
-`devkit-cli/src/devkit_cli/installer.py` provides `detect_os()` (uses `sys.platform`) and `detect_install_method()` (checks whether the current executable lives inside `~/.local/pipx/venvs/`).
+`devkit-cli` depends on `devkit-core` and all built-in command groups, so one pipx install brings in everything. The wheels come from the GitHub Release (via `--find-links`); third-party dependencies come from PyPI.
 
 ```mermaid
 flowchart TD
-    A["pipx install devkit-cli"] --> B["devkit-cli installed<br/>devkit-core available"]
-    B --> C{"detect_os()<br/>sys.platform"}
-    C -->|darwin| D["pipx inject devkit-cli<br/>devkit-macos"]
-    C -->|linux| E["pipx inject devkit-cli<br/>devkit-linux"]
-    C -->|win32| F["pipx inject devkit-cli<br/>devkit-windows"]
-    D & E & F --> G["OS bundle pulls in<br/>devkit-git · net · file · encode"]
-    G --> H["devkit command ready"]
+    A["gh release download"] --> B["pipx install devkit_cli-*.whl<br/>--find-links"]
+    B --> C["devkit-core + devkit-git · net · file · encode<br/>from the release wheels"]
+    B --> D["typer · rich · psutil · …<br/>from PyPI"]
+    C & D --> E["devkit command ready"]
 ```
 
 To add an optional extension afterwards:
