@@ -64,6 +64,12 @@ This is all you need. On zsh there is also an optional devkit-specific script th
 
 Run it after `--install-completion` (it overwrites `~/.zfunc/_devkit`), and again after installing or removing an extension.
 
+### Uninstall
+
+    pipx uninstall devkit-cli
+
+If you installed completion, also delete `~/.zfunc/_devkit` (zsh), or `~/.bash_completions/devkit.sh` and the line that sources it in `~/.bashrc` (bash). Settings, if any, are in `~/.config/devkit/`.
+
 ---
 
 ## Development setup
